@@ -65,6 +65,8 @@ rm_wings_files() {
   rm -f "$HKZ_STAMP_WINGS" 2>/dev/null || true
   hkz_rm_log "$(hkz_t rm_docker_prune)"
   docker system prune -af 2>/dev/null || true
+  hkz_rm_log "$(hkz_t rm_container_dns)"
+  hkz_remove_container_dns_service || true
   msg_ok "$(hkz_t uninstall_ok_wings)"
 }
 
@@ -109,6 +111,9 @@ uninstall_main() {
   hkz_resolve_panel_dir 2>/dev/null || true
   [ "$RM_PANEL" = true ] && rm_panel_files
   [ "$RM_WINGS" = true ] && rm_wings_files
+  if [ "$RM_PANEL" = true ] && [ "$RM_WINGS" = true ]; then
+    hkz_remove_container_dns_service || true
+  fi
   [ "$RM_PANEL" = true ] && rm_database_ask
 }
 

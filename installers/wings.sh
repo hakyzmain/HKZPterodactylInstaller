@@ -50,7 +50,6 @@ wings_deps() {
     firewall_allow_ports "22 8080 2022"
     [ "$CONFIGURE_LETSENCRYPT" = true ] && firewall_allow_ports "80 443"
   fi
-  # Always open Wings ports if ufw/firewalld is already on (even when user skipped "firewall?")
   hkz_wings_open_daemon_ports || true
   [ "$CONFIGURE_LETSENCRYPT" = true ] && hkz_wings_open_cert_ports || true
   msg_ok "$(hkz_t wings_docker_ok)"
@@ -104,6 +103,10 @@ wings_main() {
   hkz_wings_apply_docker_dns || true
   docker network rm pterodactyl_nw 2>/dev/null || true
   hkz_wings_start || msg_warn "$(hkz_t wings_heal_start_fail)"
+  if [ "${INSTALL_CONTAINER_DNS:-false}" = true ]; then
+    hkz_mark_container_dns
+    hkz_install_container_dns_service || true
+  fi
   msg_ok "$(hkz_t wings_done)"
 }
 

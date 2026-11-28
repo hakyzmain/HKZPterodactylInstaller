@@ -18,6 +18,7 @@ export user_password="${user_password:-}"
 export ASSUME_SSL="${ASSUME_SSL:-false}"
 export CONFIGURE_LETSENCRYPT="${CONFIGURE_LETSENCRYPT:-false}"
 export CONFIGURE_FIREWALL="${CONFIGURE_FIREWALL:-false}"
+export INSTALL_CONTAINER_DNS="${INSTALL_CONTAINER_DNS:-false}"
 export INSTALL_HKZ_THEME="${INSTALL_HKZ_THEME:-false}"
 export PANEL_LOCALE="${PANEL_LOCALE:-ru}"
 export NONINTERACTIVE="${NONINTERACTIVE:-false}"
@@ -72,6 +73,14 @@ run_ui() {
   echo -en "  $(hkz_t ui_firewall) "
   read -r fw
   [[ "$fw" =~ ^[Yy] ]] && CONFIGURE_FIREWALL=true && export CONFIGURE_FIREWALL
+  echo -en "  $(hkz_t ui_container_dns) "
+  read -r cdns
+  if [[ "$cdns" =~ ^[Yy] ]]; then
+    INSTALL_CONTAINER_DNS=true
+  else
+    INSTALL_CONTAINER_DNS=false
+  fi
+  export INSTALL_CONTAINER_DNS
   if ! hkz_fqdn_is_ip "$FQDN" && [[ $(invalid_ip "$FQDN") == 1 ]]; then
     echo -en "  $(hkz_t ui_ssl_le) "
     read -r ssl

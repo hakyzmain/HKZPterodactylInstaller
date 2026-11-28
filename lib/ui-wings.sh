@@ -6,6 +6,7 @@ export WINGS_CONFIGURE_SSL="${WINGS_CONFIGURE_SSL:-false}"
 export WINGS_CONFIGURE_FIREWALL="${WINGS_CONFIGURE_FIREWALL:-false}"
 export WINGS_DBHOST="${WINGS_DBHOST:-false}"
 export WINGS_DEPLOY_CMD="${WINGS_DEPLOY_CMD:-}"
+export INSTALL_CONTAINER_DNS="${INSTALL_CONTAINER_DNS:-false}"
 
 run_wings_ui() {
   hkz_panel_load_install_secrets 2>/dev/null || true
@@ -21,6 +22,15 @@ run_wings_ui() {
   echo -en "  $(hkz_t wings_fw) "
   read -r fw
   [[ "$fw" =~ ^[Yy] ]] && WINGS_CONFIGURE_FIREWALL=true
+  if [ -f "${HKZ_STAMP_DIR}/container-dns.enabled" ] || [ "${INSTALL_CONTAINER_DNS:-false}" = true ]; then
+    INSTALL_CONTAINER_DNS=true
+    msg_info "$(hkz_t container_dns_keep)"
+  else
+    echo -en "  $(hkz_t ui_container_dns) "
+    read -r cdns
+    [[ "$cdns" =~ ^[Yy] ]] && INSTALL_CONTAINER_DNS=true || INSTALL_CONTAINER_DNS=false
+  fi
+  export INSTALL_CONTAINER_DNS
   echo -en "  $(hkz_t wings_mysql_q) "
   read -r db
   [[ "$db" =~ ^[Yy] ]] && WINGS_DBHOST=true
@@ -51,6 +61,6 @@ run_wings_ui() {
   read -r go
   [[ "$go" =~ ^[Nn] ]] && return 1
   export WINGS_FQDN WINGS_EMAIL WINGS_CONFIGURE_SSL WINGS_CONFIGURE_FIREWALL WINGS_DBHOST WINGS_DEPLOY_CMD
-  export MYSQL_DBHOST_USER MYSQL_DBHOST_PASSWORD MYSQL_DBHOST_HOST
+  export MYSQL_DBHOST_USER MYSQL_DBHOST_PASSWORD MYSQL_DBHOST_HOST INSTALL_CONTAINER_DNS
   return 0
 }

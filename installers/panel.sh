@@ -76,7 +76,6 @@ dep_install() {
 }
 
 configure_firewall() {
-  # Wings ports even if user skipped full firewall setup (ufw already on)
   if type hkz_wings_open_daemon_ports >/dev/null 2>&1; then
     hkz_wings_open_daemon_ports || true
   fi

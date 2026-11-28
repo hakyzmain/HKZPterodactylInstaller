@@ -366,19 +366,80 @@ EOF
   return 0
 }
 
+hkz_container_dns_wanted() {
+  [ "${INSTALL_CONTAINER_DNS:-false}" = true ] && return 0
+  [ -f "${HKZ_STAMP_DIR}/container-dns.enabled" ] && return 0
+  return 1
+}
+
+hkz_mark_container_dns() {
+  mkdir -p "$HKZ_STAMP_DIR"
+  date -Iseconds >"${HKZ_STAMP_DIR}/container-dns.enabled"
+}
+
 hkz_install_container_dns_service() {
-  local src_sh src_unit
+  hkz_container_dns_wanted || return 0
   mkdir -p /usr/local/lib/hkz
-  src_sh="${CONFIGS_DIR:-}/hkz-container-dns.sh"
-  [ -f "$src_sh" ] || src_sh="$(dirname "${BASH_SOURCE[0]}")/../configs/hkz-container-dns.sh"
-  src_unit="${CONFIGS_DIR:-}/hkz-container-dns.service"
-  [ -f "$src_unit" ] || src_unit="$(dirname "${BASH_SOURCE[0]}")/../configs/hkz-container-dns.service"
-  [ -f "$src_sh" ] && [ -f "$src_unit" ] || return 1
-  cp -f "$src_sh" /usr/local/lib/hkz/hkz-container-dns.sh
+  cat >/usr/local/lib/hkz/hkz-container-dns.sh <<'EOF'
+#!/bin/bash
+set +e
+DNS_CONTENT='nameserver 1.1.1.1
+nameserver 8.8.8.8
+nameserver 9.9.9.9
+options timeout:2 attempts:3
+'
+hkz_apply_one() {
+  local id full path
+  id="$1"
+  [ -n "$id" ] || return 0
+  full=$(docker inspect -f '{{.Id}}' "$id" 2>/dev/null) || return 0
+  path="/var/lib/docker/containers/${full}/resolv.conf"
+  [ -f "$path" ] || return 0
+  printf '%s' "$DNS_CONTENT" >"$path"
+}
+hkz_apply_all() {
+  local id nets
+  for id in $(docker ps -q 2>/dev/null); do
+    nets=$(docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$id" 2>/dev/null || true)
+    case " $nets " in
+      *" pterodactyl_nw "*) hkz_apply_one "$id" ;;
+    esac
+  done
+}
+while true; do
+  hkz_apply_all
+  sleep 10
+done
+EOF
   chmod 755 /usr/local/lib/hkz/hkz-container-dns.sh
-  cp -f "$src_unit" /etc/systemd/system/hkz-container-dns.service
+  cat >/etc/systemd/system/hkz-container-dns.service <<'EOF'
+[Unit]
+Description=HKZ inject public DNS into Pterodactyl containers
+After=docker.service wings.service
+Requires=docker.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/lib/hkz/hkz-container-dns.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
   systemctl daemon-reload 2>/dev/null || true
   systemctl enable --now hkz-container-dns.service 2>/dev/null || true
+  hkz_mark_container_dns
+  msg_ok "$(hkz_t container_dns_ok)"
+  return 0
+}
+
+hkz_remove_container_dns_service() {
+  systemctl disable --now hkz-container-dns.service 2>/dev/null || true
+  rm -f /etc/systemd/system/hkz-container-dns.service 2>/dev/null || true
+  rm -f /usr/local/lib/hkz/hkz-container-dns.sh 2>/dev/null || true
+  rm -f "${HKZ_STAMP_DIR}/container-dns.enabled" 2>/dev/null || true
+  systemctl daemon-reload 2>/dev/null || true
   return 0
 }
 
@@ -440,7 +501,6 @@ hkz_wings_open_cert_ports() {
   }
 }
 
-# Always open Wings daemon ports when a firewall is already active (panel heart / SFTP).
 hkz_wings_open_daemon_ports() {
   local opened=0
   [ -z "${OS:-}" ] && detect_os 2>/dev/null || true
@@ -658,7 +718,6 @@ hkz_nginx_disable_default_site() {
   fi
 }
 
-# nginx.org packages run as user "nginx"; Ubuntu PHP-FPM sockets are www-data → 502
 hkz_nginx_align_web_user() {
   local conf=/etc/nginx/nginx.conf want cur
   [ -f "$conf" ] || return 0
@@ -823,7 +882,6 @@ hkz_nginx_apply_panel_config() {
   fi
   hkz_nginx_disable_default_site
 
-  # nginx 1.25+: listen ... http2 is deprecated — normalize if template still has it
   if nginx -v 2>&1 | grep -qE 'nginx/1\.(2[5-9]|[3-9])|/2\.'; then
     if grep -qE 'listen[[:space:]]+443[[:space:]]+ssl[[:space:]]+http2' "$conf" 2>/dev/null; then
       sed -i -E 's/listen[[:space:]]+443[[:space:]]+ssl[[:space:]]+http2;/listen 443 ssl;\n    http2 on;/' "$conf"
@@ -873,7 +931,6 @@ hkz_wings_configure_nginx() {
   [ -n "$domain" ] || return 1
   hkz_wings_nginx_paths || return 1
   conf="${NGINX_AVAIL}/wings-node.conf"
-  # always rewrite as clean UTF-8 (no BOM/CRLF) — certbot rejects bad encodings
   printf '%s\n' \
     'server {' \
     '    listen 80;' \
@@ -965,7 +1022,6 @@ hkz_wings_disable_ssl() {
   msg_info "$(hkz_t wings_ssl_disabled)"
 }
 
-# Point Wings api.ssl at Let's Encrypt files and enable TLS
 hkz_wings_apply_config_ssl() {
   local domain="$1" cfg cert key
   [ -n "$domain" ] || return 1
@@ -1606,10 +1662,14 @@ hkz_panel_save_install_secrets() {
     printf 'ASSUME_SSL=%q\n' "${ASSUME_SSL:-false}"
     printf 'CONFIGURE_LETSENCRYPT=%q\n' "${CONFIGURE_LETSENCRYPT:-false}"
     printf 'CONFIGURE_FIREWALL=%q\n' "${CONFIGURE_FIREWALL:-false}"
+    printf 'INSTALL_CONTAINER_DNS=%q\n' "${INSTALL_CONTAINER_DNS:-false}"
     printf 'PANEL_LOCALE=%q\n' "${PANEL_LOCALE:-ru}"
     printf 'ADMIN_SKIPPED=%q\n' "${ADMIN_SKIPPED:-0}"
   } >"$f"
   chmod 600 "$f"
+  if [ "${INSTALL_CONTAINER_DNS:-false}" = true ]; then
+    hkz_mark_container_dns
+  fi
 }
 
 hkz_panel_print_credentials() {
@@ -1847,7 +1907,6 @@ hkz_ensure_php_fpm() {
     msg_err "$(hkz_t panel_php_fpm_fail)"
     return 1
   }
-  # Keep resolve default in sync with reality (avoids writing stale 8.3 path)
   case "${OS:-}" in
     ubuntu|debian)
       PHP_SOCKET="$PHP_SOCKET"
@@ -1945,7 +2004,7 @@ hkz_panel_mail_log() {
 hkz_export_panel_env() {
   export FQDN MYSQL_DB MYSQL_USER MYSQL_PASSWORD timezone email
   export user_email user_username user_firstname user_lastname user_password
-  export ASSUME_SSL CONFIGURE_LETSENCRYPT CONFIGURE_FIREWALL INSTALL_HKZ_THEME PANEL_LOCALE
+  export ASSUME_SSL CONFIGURE_LETSENCRYPT CONFIGURE_FIREWALL INSTALL_CONTAINER_DNS INSTALL_HKZ_THEME PANEL_LOCALE
   export PANEL_DIR PANEL_DL_URL WEB_USER WEB_GROUP PHP_SOCKET NGINX_AVAIL NGINX_ENABL ADMIN_SKIPPED
 }
 
@@ -2194,6 +2253,7 @@ hkz_run_panel_installer() {
 hkz_export_wings_env() {
   export WINGS_FQDN WINGS_EMAIL WINGS_CONFIGURE_SSL WINGS_CONFIGURE_FIREWALL WINGS_DBHOST
   export MYSQL_DBHOST_USER MYSQL_DBHOST_PASSWORD MYSQL_DBHOST_HOST WINGS_DEPLOY_CMD INSTALL_MARIADB
+  export INSTALL_CONTAINER_DNS
 }
 
 hkz_wings_save_env() {
@@ -2212,6 +2272,7 @@ hkz_wings_save_env() {
     printf 'MYSQL_DBHOST_PASSWORD=%q\n' "${MYSQL_DBHOST_PASSWORD:-}"
     printf 'MYSQL_DBHOST_HOST=%q\n' "${MYSQL_DBHOST_HOST:-127.0.0.1}"
     printf 'INSTALL_MARIADB=%q\n' "${INSTALL_MARIADB:-false}"
+    printf 'INSTALL_CONTAINER_DNS=%q\n' "${INSTALL_CONTAINER_DNS:-false}"
   } >"$f"
 }
 
@@ -2242,6 +2303,7 @@ hkz_run_wings_installer() {
     MYSQL_DBHOST_PASSWORD="${MYSQL_DBHOST_PASSWORD:-}" \
     MYSQL_DBHOST_HOST="${MYSQL_DBHOST_HOST:-127.0.0.1}" \
     INSTALL_MARIADB="${INSTALL_MARIADB:-false}" \
+    INSTALL_CONTAINER_DNS="${INSTALL_CONTAINER_DNS:-false}" \
     CONFIGS_DIR="${opt}/configs" \
     EMAIL="${WINGS_EMAIL:-${EMAIL:-}}" \
     bash "$script" 2>&1 | tee -a "$LOG_PATH"
@@ -2270,6 +2332,7 @@ hkz_run_installer() {
     ASSUME_SSL="${ASSUME_SSL:-}" \
     CONFIGURE_LETSENCRYPT="${CONFIGURE_LETSENCRYPT:-}" \
     CONFIGURE_FIREWALL="${CONFIGURE_FIREWALL:-}" \
+    INSTALL_CONTAINER_DNS="${INSTALL_CONTAINER_DNS:-false}" \
     PANEL_LOCALE="${PANEL_LOCALE:-}" \
     PANEL_DIR="${PANEL_DIR:-}" \
     CONFIGS_DIR="${CONFIGS_DIR:-}" \

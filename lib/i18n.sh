@@ -222,6 +222,10 @@ hkz_t() {
       ui_panel_lang_set) echo "panel language" ;;
       ui_fqdn) echo "panel domain (Enter — server IP, HTTP)" ;;
       ui_firewall) echo "firewall? (y/N)" ;;
+      ui_container_dns) echo "fix DNS inside game containers (Discord/Steam)? (y/N)" ;;
+      container_dns_ok) echo "container DNS service enabled" ;;
+      container_dns_keep) echo "container DNS service: already enabled" ;;
+      rm_container_dns) echo "removing container DNS service" ;;
       ui_ssl_le) echo "ssl letsencrypt? (y/N)" ;;
       ui_ssl_nginx) echo "nginx ssl without certbot? (y/N)" ;;
       ui_theme_auto) echo "stock Pterodactyl theme after install — custom themes: phkz theme" ;;
@@ -635,6 +639,10 @@ hkz_t() {
       ui_panel_lang_set) echo "язык панели" ;;
       ui_fqdn) echo "домен панели (Enter — IP сервера, HTTP)" ;;
       ui_firewall) echo "firewall? (y/N)" ;;
+      ui_container_dns) echo "чинить DNS в игровых контейнерах (Discord/Steam)? (y/N)" ;;
+      container_dns_ok) echo "сервис DNS контейнеров включён" ;;
+      container_dns_keep) echo "сервис DNS контейнеров: уже включён" ;;
+      rm_container_dns) echo "удаление сервиса DNS контейнеров" ;;
       ui_ssl_le) echo "ssl letsencrypt? (y/N)" ;;
       ui_ssl_nginx) echo "nginx под ssl без certbot? (y/N)" ;;
       ui_theme_auto) echo "после установки — стандартная тема Pterodactyl, свои темы: phkz theme" ;;
