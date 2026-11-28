@@ -262,23 +262,23 @@ hkz_wings_config_path() {
   return 1
 }
 
-# Control D + Freenom + Level3 — work on RU hosts where 1.1.1.1/8.8.8.8/Yandex sinkhole
+# Cloudflare + Google + Quad9 — reliable for Docker install containers / GitHub
 hkz_dns_servers() {
-  printf '%s %s %s' "${HKZ_DNS_1:-76.76.2.0}" "${HKZ_DNS_2:-80.80.80.80}" "${HKZ_DNS_3:-4.2.2.1}"
+  printf '%s %s %s' "${HKZ_DNS_1:-1.1.1.1}" "${HKZ_DNS_2:-8.8.8.8}" "${HKZ_DNS_3:-9.9.9.9}"
 }
 
 hkz_host_apply_dns() {
   local dns1 dns2 dns3 iface
   read -r dns1 dns2 dns3 <<<"$(hkz_dns_servers)"
-  mkdir -p /etc/systemd/resolved.conf.d
-  cat >/etc/systemd/resolved.conf.d/hkz-dns.conf <<EOF
+  if command -v resolvectl >/dev/null 2>&1 && systemctl list-unit-files systemd-resolved.service 2>/dev/null | grep -q systemd-resolved; then
+    mkdir -p /etc/systemd/resolved.conf.d
+    cat >/etc/systemd/resolved.conf.d/hkz-dns.conf <<EOF
 [Resolve]
 DNS=${dns1} ${dns2} ${dns3}
 FallbackDNS=
 Domains=~.
 DNSStubListener=yes
 EOF
-  if command -v resolvectl >/dev/null 2>&1; then
     iface=$(ip -4 route show default 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}')
     if [ -n "$iface" ]; then
       resolvectl dns "$iface" "$dns1" "$dns2" "$dns3" 2>/dev/null || true
@@ -287,9 +287,13 @@ EOF
     systemctl enable systemd-resolved 2>/dev/null || true
     systemctl restart systemd-resolved 2>/dev/null || true
     resolvectl flush-caches 2>/dev/null || true
-  elif [ -L /etc/resolv.conf ] || [ -f /etc/resolv.conf ]; then
-    # fallback when resolved is absent
-    printf 'nameserver %s\nnameserver %s\nnameserver %s\n' "$dns1" "$dns2" "$dns3" >/etc/resolv.conf
+  else
+    # no systemd-resolved: never symlink to stub — write plain resolv.conf
+    if [ -L /etc/resolv.conf ]; then
+      rm -f /etc/resolv.conf
+    fi
+    printf 'nameserver %s\nnameserver %s\nnameserver %s\noptions timeout:2 attempts:3\n' \
+      "$dns1" "$dns2" "$dns3" >/etc/resolv.conf
   fi
   msg_ok "$(hkz_t host_dns_set) ${dns1} ${dns2} ${dns3}"
   return 0

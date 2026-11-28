@@ -211,7 +211,7 @@ hkz_t() {
       ui_bad_email) echo "invalid email" ;;
       ui_admin_email) echo "admin email" ;;
       ui_admin_pass) echo "admin password" ;;
-      ui_username) echo "username (login)" ;;
+      ui_username) echo "username (login, latin a-z 0-9 _ -)" ;;
       ui_firstname) echo "first name" ;;
       ui_lastname) echo "last name" ;;
       ui_panel_lang_title) echo "panel language:" ;;
@@ -615,6 +615,8 @@ hkz_t() {
       ui_mysql_pass) echo "пароль mysql (Enter — случайный)" ;;
       ui_mysql_random_used) echo "выбран случайный пароль mysql" ;;
       ui_pass_required) echo "нужен пароль" ;;
+      ui_pass_short) echo "пароль минимум 8 символов" ;;
+      ui_username_bad) echo "логин: только a-z A-Z 0-9 _ - (3-32 символа, без кириллицы)" ;;
       panel_db_conn_fail) echo "нет подключения к mysql — см. /var/log/HKZPterodactylInstaller.log" ;;
       panel_mysql_root_fail) echo "нет доступа к mysql от root — проверьте службу mariadb" ;;
       panel_mysql_ok) echo "mysql готов" ;;
@@ -622,7 +624,7 @@ hkz_t() {
       ui_bad_email) echo "неверная почта" ;;
       ui_admin_email) echo "почта админа" ;;
       ui_admin_pass) echo "пароль админа" ;;
-      ui_username) echo "первый ник (логин)" ;;
+      ui_username) echo "логин (латиница a-z 0-9 _ -)" ;;
       ui_firstname) echo "второй ник (имя)" ;;
       ui_lastname) echo "третий ник (фамилия)" ;;
       ui_panel_lang_title) echo "язык панели:" ;;
