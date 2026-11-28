@@ -262,7 +262,6 @@ hkz_wings_config_path() {
   return 1
 }
 
-# Cloudflare + Google + Quad9 — reliable for Docker install containers / GitHub
 hkz_dns_servers() {
   printf '%s %s %s' "${HKZ_DNS_1:-1.1.1.1}" "${HKZ_DNS_2:-8.8.8.8}" "${HKZ_DNS_3:-9.9.9.9}"
 }
@@ -288,7 +287,6 @@ EOF
     systemctl restart systemd-resolved 2>/dev/null || true
     resolvectl flush-caches 2>/dev/null || true
   else
-    # no systemd-resolved: never symlink to stub — write plain resolv.conf
     if [ -L /etc/resolv.conf ]; then
       rm -f /etc/resolv.conf
     fi
@@ -323,7 +321,6 @@ while i < len(lines):
         for d in dns:
             out.append(f"{item}- {d}\n")
         i += 1
-        # skip only YAML list items under dns: (one line each) — never DOTALL
         while i < len(lines) and re.match(r"^[ \t]+-[ \t].*$", lines[i].rstrip("\n")):
             i += 1
         replaced = True
@@ -352,8 +349,6 @@ PY
   return 0
 }
 
-# Optional: install systemd ExecStartPre to re-apply DNS after panel auto-deploy.
-# Off by default — call explicitly if needed. Safe line-based DNS replace only.
 hkz_wings_install_dns_hook() {
   local src script_path="/usr/local/lib/hkz/wings-dns-fix.sh"
   local drop_in_dir="/etc/systemd/system/wings.service.d"
