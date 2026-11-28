@@ -1,0 +1,13 @@
+[Unit]
+Description=HKZ inject public DNS into Pterodactyl containers
+After=docker.service wings.service
+Requires=docker.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/lib/hkz/hkz-container-dns.sh
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,13 +1,11 @@
 #!/bin/bash
-# HKZ: replace ONLY docker.network.dns list items (line-based, safe).
-# Does not rewrite SSL or other sections.
 set +e
 CFG="/etc/pterodactyl/config.yml"
 [ -f "$CFG" ] || exit 0
 
-DNS1="${HKZ_DNS_1:-76.76.2.0}"
-DNS2="${HKZ_DNS_2:-80.80.80.80}"
-DNS3="${HKZ_DNS_3:-4.2.2.1}"
+DNS1="${HKZ_DNS_1:-1.1.1.1}"
+DNS2="${HKZ_DNS_2:-8.8.8.8}"
+DNS3="${HKZ_DNS_3:-9.9.9.9}"
 export DNS1 DNS2 DNS3 CFG
 
 if command -v python3 >/dev/null 2>&1; then

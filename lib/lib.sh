@@ -366,9 +366,26 @@ EOF
   return 0
 }
 
+hkz_install_container_dns_service() {
+  local src_sh src_unit
+  mkdir -p /usr/local/lib/hkz
+  src_sh="${CONFIGS_DIR:-}/hkz-container-dns.sh"
+  [ -f "$src_sh" ] || src_sh="$(dirname "${BASH_SOURCE[0]}")/../configs/hkz-container-dns.sh"
+  src_unit="${CONFIGS_DIR:-}/hkz-container-dns.service"
+  [ -f "$src_unit" ] || src_unit="$(dirname "${BASH_SOURCE[0]}")/../configs/hkz-container-dns.service"
+  [ -f "$src_sh" ] && [ -f "$src_unit" ] || return 1
+  cp -f "$src_sh" /usr/local/lib/hkz/hkz-container-dns.sh
+  chmod 755 /usr/local/lib/hkz/hkz-container-dns.sh
+  cp -f "$src_unit" /etc/systemd/system/hkz-container-dns.service
+  systemctl daemon-reload 2>/dev/null || true
+  systemctl enable --now hkz-container-dns.service 2>/dev/null || true
+  return 0
+}
+
 hkz_wings_restart_with_dns() {
   hkz_host_apply_dns || true
   hkz_wings_apply_docker_dns "$@" || return 1
+  hkz_install_container_dns_service || true
   docker network rm pterodactyl_nw 2>/dev/null || true
   systemctl restart wings 2>/dev/null || true
   return 0
@@ -379,6 +396,7 @@ hkz_apply_all_dns() {
   if hkz_wings_config_path >/dev/null 2>&1; then
     hkz_wings_apply_docker_dns || msg_warn "$(hkz_t wings_dns_fail)"
   fi
+  hkz_install_container_dns_service || true
   return 0
 }
 
