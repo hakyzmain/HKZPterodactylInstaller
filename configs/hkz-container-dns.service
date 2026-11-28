@@ -7,7 +7,7 @@ Requires=docker.service
 Type=simple
 ExecStart=/usr/local/lib/hkz/hkz-container-dns.sh
 Restart=always
-RestartSec=3
+RestartSec=5
 
 [Install]
 WantedBy=multi-user.target

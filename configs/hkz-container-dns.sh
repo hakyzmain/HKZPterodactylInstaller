@@ -27,14 +27,7 @@ hkz_apply_all() {
   done
 }
 
-hkz_apply_all
-
-docker events --filter 'event=start' --format '{{.ID}}' 2>/dev/null | while read -r id; do
-  nets=$(docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$id" 2>/dev/null || true)
-  case " $nets " in
-    *" pterodactyl_nw "*)
-      sleep 1
-      hkz_apply_one "$id"
-      ;;
-  esac
+while true; do
+  hkz_apply_all
+  sleep 10
 done
