@@ -1,12 +1,20 @@
 #!/bin/bash
 set +e
 
+DNS_CONTENT='nameserver 1.1.1.1
+nameserver 8.8.8.8
+nameserver 9.9.9.9
+options timeout:2 attempts:3
+'
+
 hkz_apply_one() {
-  local id="$1"
+  local id full path
+  id="$1"
   [ -n "$id" ] || return 0
-  docker exec -u 0 "$id" sh -c \
-    'printf "nameserver 1.1.1.1\nnameserver 8.8.8.8\nnameserver 9.9.9.9\n" > /etc/resolv.conf' \
-    2>/dev/null || true
+  full=$(docker inspect -f '{{.Id}}' "$id" 2>/dev/null) || return 0
+  path="/var/lib/docker/containers/${full}/resolv.conf"
+  [ -f "$path" ] || return 0
+  printf '%s' "$DNS_CONTENT" >"$path"
 }
 
 hkz_apply_all() {
