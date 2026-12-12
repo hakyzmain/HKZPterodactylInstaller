@@ -15,6 +15,7 @@ run_main_menu() {
     echo "  [8] $(hkz_t menu_8)"
     echo "  [9] $(hkz_t menu_9)"
     echo "  [10] $(hkz_t menu_10)"
+    echo "  [11] hakyz-dns"
     print_rule
     echo -en "  $(hkz_t menu_choice): "
     read -r choice
@@ -30,6 +31,7 @@ run_main_menu() {
       8) cmd_theme; return ;;
       9) cmd_ssl; return ;;
       10|q|Q|exit) exit 0 ;;
+      11) cmd_hakyz_dns ;;
       *) msg_err "$(hkz_t menu_invalid)" ;;
     esac
   done

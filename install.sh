@@ -87,7 +87,7 @@ hkz_pre_sync_opt() {
   [ -f "${dir}/INSTALLER_REV" ] && lr=$(tr -d '[:space:]' <"${dir}/INSTALLER_REV")
   want=""
   [ -f "${_SCRIPT_DIR}/INSTALLER_REV" ] && want=$(tr -d '[:space:]' <"${_SCRIPT_DIR}/INSTALLER_REV")
-  [ -z "$want" ] && want="${HKZ_INSTALLER_REV:-133}"
+  [ -z "$want" ] && want="${HKZ_INSTALLER_REV:-144}"
   [ -n "$want" ] && [ "$lr" != "$want" ] && need=1
   [ "$need" = 1 ] && [ -f "${dir}/run.sh" ] && exec env HKZ_INSTALLER_SYNCED=1 bash "${dir}/run.sh" "$@"
 }
@@ -386,6 +386,58 @@ cmd_ssl() {
   run_ssl_menu
 }
 
+cmd_hakyz_dns() {
+  [[ $EUID -ne 0 ]] && msg_err "$(hkz_t err_root)" && exit 1
+  case "${1:-menu}" in
+    on|enable|add)
+      export INSTALL_CONTAINER_DNS=true
+      hkz_mark_container_dns
+      hkz_install_container_dns_service
+      ;;
+    off|disable|del|remove)
+      hkz_remove_container_dns_service
+      msg_ok "$(hkz_t hakyz_dns_off)"
+      ;;
+    status)
+      if systemctl is-active hkz-container-dns.service >/dev/null 2>&1; then
+        echo on
+      else
+        echo off
+      fi
+      ;;
+    *)
+      while true; do
+        print_rule
+        echo "  hakyz-dns"
+        if systemctl is-active hkz-container-dns.service >/dev/null 2>&1; then
+          echo "  $(hkz_t hakyz_dns_state): $(hkz_t hakyz_dns_state_on)"
+        else
+          echo "  $(hkz_t hakyz_dns_state): $(hkz_t hakyz_dns_state_off)"
+        fi
+        echo "  [1] $(hkz_t hakyz_dns_add)"
+        echo "  [2] $(hkz_t hakyz_dns_del)"
+        echo "  [0] $(hkz_t hakyz_dns_back)"
+        print_rule
+        echo -en "  $(hkz_t menu_choice): "
+        read -r choice
+        case "$choice" in
+          1)
+            export INSTALL_CONTAINER_DNS=true
+            hkz_mark_container_dns
+            hkz_install_container_dns_service
+            ;;
+          2)
+            hkz_remove_container_dns_service
+            msg_ok "$(hkz_t hakyz_dns_off)"
+            ;;
+          0|"") return 0 ;;
+          *) msg_err "$(hkz_t menu_invalid)" ;;
+        esac
+      done
+      ;;
+  esac
+}
+
 cmd_menu() {
   [[ $EUID -ne 0 ]] && msg_err "$(hkz_t err_root)" && exit 1
   detect_os
@@ -407,6 +459,7 @@ main() {
     wings) cmd_wings "$@" ;;
     wings-deploy) cmd_wings_deploy "$@" ;;
     ssl|certs|certificates) cmd_ssl "$@" ;;
+    hakyz-dns|dns-fix) cmd_hakyz_dns "$@" ;;
     update) cmd_update "$@" ;;
     repair) cmd_repair "$@" ;;
     info) cmd_info "$@" ;;

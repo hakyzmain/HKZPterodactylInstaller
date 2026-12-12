@@ -224,6 +224,13 @@ hkz_t() {
       ui_firewall) echo "firewall? (y/N)" ;;
       ui_container_dns) echo "fix DNS inside game containers (Discord/Steam)? (y/N)" ;;
       container_dns_ok) echo "container DNS service enabled" ;;
+      hakyz_dns_state) echo "status" ;;
+      hakyz_dns_state_on) echo "on" ;;
+      hakyz_dns_state_off) echo "off" ;;
+      hakyz_dns_add) echo "enable" ;;
+      hakyz_dns_del) echo "disable" ;;
+      hakyz_dns_back) echo "back" ;;
+      hakyz_dns_off) echo "hakyz-dns disabled" ;;
       container_dns_keep) echo "container DNS service: already enabled" ;;
       rm_container_dns) echo "removing container DNS service" ;;
       ui_ssl_le) echo "ssl letsencrypt? (y/N)" ;;
@@ -641,6 +648,13 @@ hkz_t() {
       ui_firewall) echo "firewall? (y/N)" ;;
       ui_container_dns) echo "чинить DNS в игровых контейнерах (Discord/Steam)? (y/N)" ;;
       container_dns_ok) echo "сервис DNS контейнеров включён" ;;
+      hakyz_dns_state) echo "состояние" ;;
+      hakyz_dns_state_on) echo "включён" ;;
+      hakyz_dns_state_off) echo "выключен" ;;
+      hakyz_dns_add) echo "включить" ;;
+      hakyz_dns_del) echo "выключить" ;;
+      hakyz_dns_back) echo "назад" ;;
+      hakyz_dns_off) echo "hakyz-dns выключен" ;;
       container_dns_keep) echo "сервис DNS контейнеров: уже включён" ;;
       rm_container_dns) echo "удаление сервиса DNS контейнеров" ;;
       ui_ssl_le) echo "ssl letsencrypt? (y/N)" ;;
