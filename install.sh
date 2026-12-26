@@ -87,7 +87,7 @@ hkz_pre_sync_opt() {
   [ -f "${dir}/INSTALLER_REV" ] && lr=$(tr -d '[:space:]' <"${dir}/INSTALLER_REV")
   want=""
   [ -f "${_SCRIPT_DIR}/INSTALLER_REV" ] && want=$(tr -d '[:space:]' <"${_SCRIPT_DIR}/INSTALLER_REV")
-  [ -z "$want" ] && want="${HKZ_INSTALLER_REV:-144}"
+  [ -z "$want" ] && want="${HKZ_INSTALLER_REV:-146}"
   [ -n "$want" ] && [ "$lr" != "$want" ] && need=1
   [ "$need" = 1 ] && [ -f "${dir}/run.sh" ] && exec env HKZ_INSTALLER_SYNCED=1 bash "${dir}/run.sh" "$@"
 }
@@ -126,7 +126,6 @@ setup_auto_update_cron() {
 cmd_install() {
   [[ $EUID -ne 0 ]] && msg_err "$(hkz_t err_root)" && exit 1
   detect_os
-  hkz_host_apply_dns || true
   hkz_stop_unattended_upgrades
   hkz_resolve_panel_dir 2>/dev/null || true
   if hkz_panel_files_exist && hkz_panel_core_ok 2>/dev/null; then
@@ -138,6 +137,9 @@ cmd_install() {
   hkz_panel_clear_install_secrets
   source "$SCRIPT_DIR/lib/ui.sh"
   run_ui
+  if [ "${INSTALL_HOST_DNS:-false}" = true ]; then
+    hkz_host_apply_dns
+  fi
   hkz_set_web_user || exit 1
   cp -a "$SCRIPT_DIR/." "$HKZ_INSTALL_DIR/" 2>/dev/null || true
   SCRIPT_DIR="$HKZ_INSTALL_DIR"
@@ -196,7 +198,6 @@ cmd_theme() {
 cmd_wings() {
   [[ $EUID -ne 0 ]] && msg_err "$(hkz_t err_root)" && exit 1
   detect_os
-  hkz_host_apply_dns || true
   hkz_stop_unattended_upgrades
   source "$SCRIPT_DIR/lib/ui-wings.sh"
   run_wings_ui || exit 1
@@ -230,7 +231,6 @@ cmd_wings() {
 cmd_wings_deploy() {
   [[ $EUID -ne 0 ]] && msg_err "$(hkz_t err_root)" && exit 1
   detect_os
-  hkz_host_apply_dns || true
   local cmd="${*:-}"
   hkz_ensure_wings_etc
   hkz_wings_ensure_binary || exit 1

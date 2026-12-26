@@ -222,6 +222,7 @@ hkz_t() {
       ui_panel_lang_set) echo "panel language" ;;
       ui_fqdn) echo "panel domain (Enter — server IP, HTTP)" ;;
       ui_firewall) echo "firewall? (y/N)" ;;
+      ui_host_dns) echo "Replace DNS servers for the entire host" ;;
       ui_container_dns) echo "fix DNS inside game containers (Discord/Steam)? (y/N)" ;;
       container_dns_ok) echo "container DNS service enabled" ;;
       hakyz_dns_state) echo "status" ;;
@@ -646,6 +647,7 @@ hkz_t() {
       ui_panel_lang_set) echo "язык панели" ;;
       ui_fqdn) echo "домен панели (Enter — IP сервера, HTTP)" ;;
       ui_firewall) echo "firewall? (y/N)" ;;
+      ui_host_dns) echo "Заменить DNS для всей машины" ;;
       ui_container_dns) echo "чинить DNS в игровых контейнерах (Discord/Steam)? (y/N)" ;;
       container_dns_ok) echo "сервис DNS контейнеров включён" ;;
       hakyz_dns_state) echo "состояние" ;;

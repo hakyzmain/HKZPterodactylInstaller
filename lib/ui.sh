@@ -23,6 +23,16 @@ export INSTALL_HKZ_THEME="${INSTALL_HKZ_THEME:-false}"
 export PANEL_LOCALE="${PANEL_LOCALE:-ru}"
 export NONINTERACTIVE="${NONINTERACTIVE:-false}"
 
+hkz_ask_host_dns() {
+  local answer
+  INSTALL_HOST_DNS=false
+  printf '  %s (%s)? [y/N] ' "$(hkz_t ui_host_dns)" "$(hkz_dns_servers)"
+  read -r answer || return 1
+  case "$answer" in
+    y|Y|yes|YES|Yes|д|Д|да|Да|ДА) INSTALL_HOST_DNS=true ;;
+  esac
+}
+
 run_ui() {
   load_config_file "${CONFIG_FILE:-}"
   hkz_detect_timezone
@@ -37,6 +47,7 @@ run_ui() {
     msg_info "$(hkz_t ui_theme8_remove3)"
     exit 1
   fi
+  hkz_ask_host_dns || exit 1
   while [[ "$MYSQL_DB" == *"-"* ]]; do
     required_input MYSQL_DB "$(hkz_t ui_db_name)" "$(hkz_t ui_no_dash)" "panel"
     [[ "$MYSQL_DB" == *"-"* ]] && msg_err "$(hkz_t ui_no_dash)"

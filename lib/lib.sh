@@ -10,7 +10,7 @@ export HKZ_LEGACY_OPT_DIRS="/opt/phkz /opt/HKZPanelAutoInstaller"
 export HKZ_INSTALL_DIR="${HKZ_INSTALL_DIR:-}"
 export HKZ_INSTALLER_RAW="${HKZ_INSTALLER_RAW:-https://raw.githubusercontent.com/${HKZ_INSTALLER_REPO}/${HKZ_INSTALLER_BRANCH}/install.sh}"
 export HKZ_SHORT_RAW="${HKZ_SHORT_RAW:-https://raw.githubusercontent.com/${HKZ_INSTALLER_REPO}/${HKZ_INSTALLER_BRANCH}/run.sh}"
-export HKZ_INSTALLER_REV="${HKZ_INSTALLER_REV:-144}"
+export HKZ_INSTALLER_REV="${HKZ_INSTALLER_REV:-146}"
 export HKZ_STAMP_DIR="/var/lib/phkz"
 export HKZ_STAMP_THEME="${HKZ_STAMP_DIR}/hkz-aurora-theme"
 export HKZ_STAMP_PANEL="${HKZ_STAMP_DIR}/panel"
@@ -444,7 +444,6 @@ hkz_remove_container_dns_service() {
 }
 
 hkz_wings_restart_with_dns() {
-  hkz_host_apply_dns || true
   hkz_wings_apply_docker_dns "$@" || return 1
   hkz_install_container_dns_service || true
   docker network rm pterodactyl_nw 2>/dev/null || true
@@ -453,7 +452,6 @@ hkz_wings_restart_with_dns() {
 }
 
 hkz_apply_all_dns() {
-  hkz_host_apply_dns || true
   if hkz_wings_config_path >/dev/null 2>&1; then
     hkz_wings_apply_docker_dns || msg_warn "$(hkz_t wings_dns_fail)"
   fi
