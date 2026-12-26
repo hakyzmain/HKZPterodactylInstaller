@@ -87,7 +87,7 @@ hkz_pre_sync_opt() {
   [ -f "${dir}/INSTALLER_REV" ] && lr=$(tr -d '[:space:]' <"${dir}/INSTALLER_REV")
   want=""
   [ -f "${_SCRIPT_DIR}/INSTALLER_REV" ] && want=$(tr -d '[:space:]' <"${_SCRIPT_DIR}/INSTALLER_REV")
-  [ -z "$want" ] && want="${HKZ_INSTALLER_REV:-146}"
+  [ -z "$want" ] && want="${HKZ_INSTALLER_REV:-147}"
   [ -n "$want" ] && [ "$lr" != "$want" ] && need=1
   [ "$need" = 1 ] && [ -f "${dir}/run.sh" ] && exec env HKZ_INSTALLER_SYNCED=1 bash "${dir}/run.sh" "$@"
 }
@@ -459,7 +459,8 @@ main() {
     wings) cmd_wings "$@" ;;
     wings-deploy) cmd_wings_deploy "$@" ;;
     ssl|certs|certificates) cmd_ssl "$@" ;;
-    hakyz-dns|dns-fix) cmd_hakyz_dns "$@" ;;
+    host-dns|panel-dns) hkz_host_dns_menu ;;
+    container-dns|hakyz-dns|dns-fix) cmd_hakyz_dns "$@" ;;
     update) cmd_update "$@" ;;
     repair) cmd_repair "$@" ;;
     info) cmd_info "$@" ;;

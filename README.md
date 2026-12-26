@@ -1,6 +1,6 @@
 # HKZPterodactylInstaller
 
-v2.18.20 (rev 146)
+v2.18.21 (rev 147)
 
 ```bash
 curl -fsSL -o /tmp/run.sh "https://raw.githubusercontent.com/hakyzmain/HKZPterodactylInstaller/main/run.sh?t=$(date +%s)"

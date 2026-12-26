@@ -10,7 +10,7 @@ export HKZ_LEGACY_OPT_DIRS="/opt/phkz /opt/HKZPanelAutoInstaller"
 export HKZ_INSTALL_DIR="${HKZ_INSTALL_DIR:-}"
 export HKZ_INSTALLER_RAW="${HKZ_INSTALLER_RAW:-https://raw.githubusercontent.com/${HKZ_INSTALLER_REPO}/${HKZ_INSTALLER_BRANCH}/install.sh}"
 export HKZ_SHORT_RAW="${HKZ_SHORT_RAW:-https://raw.githubusercontent.com/${HKZ_INSTALLER_REPO}/${HKZ_INSTALLER_BRANCH}/run.sh}"
-export HKZ_INSTALLER_REV="${HKZ_INSTALLER_REV:-146}"
+export HKZ_INSTALLER_REV="${HKZ_INSTALLER_REV:-147}"
 export HKZ_STAMP_DIR="/var/lib/phkz"
 export HKZ_STAMP_THEME="${HKZ_STAMP_DIR}/hkz-aurora-theme"
 export HKZ_STAMP_PANEL="${HKZ_STAMP_DIR}/panel"
@@ -266,36 +266,7 @@ hkz_dns_servers() {
   printf '%s %s %s' "${HKZ_DNS_1:-1.1.1.1}" "${HKZ_DNS_2:-8.8.8.8}" "${HKZ_DNS_3:-9.9.9.9}"
 }
 
-hkz_host_apply_dns() {
-  local dns1 dns2 dns3 iface
-  read -r dns1 dns2 dns3 <<<"$(hkz_dns_servers)"
-  if command -v resolvectl >/dev/null 2>&1 && systemctl list-unit-files systemd-resolved.service 2>/dev/null | grep -q systemd-resolved; then
-    mkdir -p /etc/systemd/resolved.conf.d
-    cat >/etc/systemd/resolved.conf.d/hkz-dns.conf <<EOF
-[Resolve]
-DNS=${dns1} ${dns2} ${dns3}
-FallbackDNS=
-Domains=~.
-DNSStubListener=yes
-EOF
-    iface=$(ip -4 route show default 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}')
-    if [ -n "$iface" ]; then
-      resolvectl dns "$iface" "$dns1" "$dns2" "$dns3" 2>/dev/null || true
-      resolvectl domain "$iface" '~.' 2>/dev/null || true
-    fi
-    systemctl enable systemd-resolved 2>/dev/null || true
-    systemctl restart systemd-resolved 2>/dev/null || true
-    resolvectl flush-caches 2>/dev/null || true
-  else
-    if [ -L /etc/resolv.conf ]; then
-      rm -f /etc/resolv.conf
-    fi
-    printf 'nameserver %s\nnameserver %s\nnameserver %s\noptions timeout:2 attempts:3\n' \
-      "$dns1" "$dns2" "$dns3" >/etc/resolv.conf
-  fi
-  msg_ok "$(hkz_t host_dns_set) ${dns1} ${dns2} ${dns3}"
-  return 0
-}
+source "$_LIB_ROOT/lib/host-dns.sh"
 
 hkz_wings_apply_docker_dns() {
   local cfg dns1 dns2 dns3
